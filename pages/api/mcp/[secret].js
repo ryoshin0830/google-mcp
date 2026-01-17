@@ -5,6 +5,46 @@ const { createMcpServer } = require('../../../lib/mcpServer');
 const { config } = require('../../../lib/env');
 
 const transports = {};
+const SESSION_TTL_MS = 60 * 60 * 1000;
+
+function cleanupTransport(sessionId) {
+  const entry = transports[sessionId];
+  if (!entry) return;
+  if (entry.timeout) {
+    clearTimeout(entry.timeout);
+  }
+  delete transports[sessionId];
+}
+
+function storeTransport(sessionId, transport) {
+  cleanupTransport(sessionId);
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  const timeout = setTimeout(() => {
+    const entry = transports[sessionId];
+    if (!entry) return;
+    cleanupTransport(sessionId);
+    if (typeof entry.transport.close === 'function') {
+      entry.transport.close();
+    }
+  }, SESSION_TTL_MS);
+
+  transports[sessionId] = {
+    transport,
+    expiresAt,
+    timeout
+  };
+}
+
+function getTransport(sessionId) {
+  const entry = transports[sessionId];
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    cleanupTransport(sessionId);
+    return null;
+  }
+  storeTransport(sessionId, entry.transport);
+  return entry.transport;
+}
 
 function setCors(res) {
   res.setHeader('Access-Control-Allow-Origin', config.mcp.allowedOrigins);
@@ -40,7 +80,7 @@ module.exports = async function handler(req, res) {
 
   try {
     const sessionId = req.headers['mcp-session-id'];
-    let transport = sessionId && transports[sessionId];
+    let transport = sessionId ? getTransport(sessionId) : null;
 
     if (!transport) {
       if (!isInitializeRequest(req.body)) {
@@ -59,9 +99,9 @@ module.exports = async function handler(req, res) {
         sessionIdGenerator: () => randomUUID(),
         enableJsonResponse: true,
         onsessioninitialized: newSessionId => {
-          transports[newSessionId] = transport;
+          storeTransport(newSessionId, transport);
           transport.onclose = () => {
-            delete transports[newSessionId];
+            cleanupTransport(newSessionId);
           };
         }
       });
