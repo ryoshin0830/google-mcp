@@ -54,6 +54,23 @@ http://localhost:3000/api/mcp/<MCP_PATH_SECRET>
 - `create_event`
 - `update_event`
 - `delete_event`
+- `gmail_get_profile`
+- `gmail_list_labels`
+- `gmail_list_messages`
+- `gmail_get_message`
+- `gmail_send_message`
+- `gmail_modify_labels`
+- `tasks_list_tasklists`
+- `tasks_list`
+- `tasks_get`
+- `tasks_create`
+- `tasks_update`
+- `tasks_delete`
+- `drive_list_files`
+- `drive_get_file`
+- `drive_create_folder`
+- `drive_rename_file`
+- `drive_delete_file`
 
 ## Deployment (Vercel)
 
@@ -66,4 +83,12 @@ The deployed MCP URL will be:
 
 ```
 https://<your-vercel-domain>/api/mcp/<MCP_PATH_SECRET>
+```
+
+## Smoke Test
+
+Run a basic API smoke test (requires valid OAuth tokens in `.env.local`):
+
+```bash
+npm run test:smoke
 ```
