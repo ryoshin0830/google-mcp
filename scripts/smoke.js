@@ -39,6 +39,15 @@ async function run() {
 
   const files = await listFiles({ pageSize: 5 });
   console.log('Drive files:', files.files.length);
+
+  const { config } = require('../lib/env');
+  if (config.google.customSearchKey && config.google.customSearchEngineId) {
+    const { search } = require('../lib/googleSearch');
+    const searchResult = await search({ q: 'test', num: 3 });
+    console.log('Custom Search results:', searchResult.items.length);
+  } else {
+    console.log('Custom Search: skipped (env vars not set)');
+  }
 }
 
 run().catch(err => {
